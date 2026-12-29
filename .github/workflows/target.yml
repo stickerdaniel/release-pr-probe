@@ -1,0 +1,11 @@
+name: target
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "event $GITHUB_EVENT_NAME"

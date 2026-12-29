@@ -1,0 +1,31 @@
+name: release-pr
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          shopt -s nullglob
+          for f in changelog.d/*.fix.md; do printf -- '- %s\n' "$(cat "$f")" >> CHANGELOG.md; git rm -q "$f"; done
+          git status --short
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03
+        with:
+          branch: release/next
+          title: "chore(release): Release v0.0.1"
+          commit-message: "chore(release): Release v0.0.1"
+          body: "Entries by [mira-example-dev](https://github.com/stickerdaniel)."
+          sign-commits: true
+          delete-branch: true
