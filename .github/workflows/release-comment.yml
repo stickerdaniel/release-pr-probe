@@ -16,7 +16,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: stickerdaniel/pr-guardrails/.github/workflows/release-comment.yml@b3a092668d2654d36c7b8114b6a181aba572dfe4
+    uses: stickerdaniel/pr-guardrails/.github/workflows/release-comment.yml@35acf75bf2df6a5290d0e717dc0cfeea9c8e9fda
     with:
       tag: v${{ inputs.version }}
       version: ${{ inputs.version }}

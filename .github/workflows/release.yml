@@ -30,7 +30,7 @@ jobs:
           echo "release=$release" >> "$GITHUB_OUTPUT"
       - id: notes
         if: steps.version.outputs.release == 'true'
-        uses: stickerdaniel/pr-guardrails@b3a092668d2654d36c7b8114b6a181aba572dfe4
+        uses: stickerdaniel/pr-guardrails@35acf75bf2df6a5290d0e717dc0cfeea9c8e9fda
         with:
           check: release-notes
           release-version: ${{ steps.version.outputs.version }}
@@ -43,7 +43,7 @@ jobs:
     if: needs.notes.outputs.release == 'true'
     permissions:
       contents: write
-    uses: stickerdaniel/pr-guardrails/.github/workflows/github-release.yml@b3a092668d2654d36c7b8114b6a181aba572dfe4
+    uses: stickerdaniel/pr-guardrails/.github/workflows/github-release.yml@35acf75bf2df6a5290d0e717dc0cfeea9c8e9fda
     with:
       tag: v${{ needs.notes.outputs.version }}
       commit: ${{ github.sha }}
@@ -55,7 +55,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: stickerdaniel/pr-guardrails/.github/workflows/release-comment.yml@b3a092668d2654d36c7b8114b6a181aba572dfe4
+    uses: stickerdaniel/pr-guardrails/.github/workflows/release-comment.yml@35acf75bf2df6a5290d0e717dc0cfeea9c8e9fda
     with:
       tag: v${{ needs.notes.outputs.version }}
       version: ${{ needs.notes.outputs.version }}
