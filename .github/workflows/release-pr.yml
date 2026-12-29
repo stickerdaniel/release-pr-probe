@@ -9,6 +9,8 @@ on:
         description: Replaces the computed version
       dry-run:
         type: boolean
+      branch:
+        default: release/next
       plant:
         description: Shell command that adds a change the update job must refuse
   pull_request:
@@ -26,6 +28,7 @@ jobs:
       first-version: 0.1.0
       dry-run: ${{ github.event_name == 'pull_request' || inputs.dry-run == true }}
       release-files: package.json
+      branch: ${{ inputs.branch || 'release/next' }}
       prepare: |
         npm version "$VERSION" --no-git-tag-version
         pipx run towncrier==26.9.0 build --version "$VERSION" --date "$RELEASE_DATE" --yes
