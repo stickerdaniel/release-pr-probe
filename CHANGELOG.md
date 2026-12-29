@@ -32,3 +32,4 @@
 
 - The first invented fix. ([#7](https://github.com/stickerdaniel/release-pr-probe/pull/7))
 - A third invented fix. ([#10](https://github.com/stickerdaniel/release-pr-probe/pull/10))
+

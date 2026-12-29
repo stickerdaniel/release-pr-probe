@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: stickerdaniel/release-captain/.github/workflows/release-pr.yml@f70f3cbc8ca478499ee49e38d796f1dc469a3cce
+    uses: stickerdaniel/release-captain/.github/workflows/release-pr.yml@f7d42759f734ec9c9eecd288d700538f4ded38a1
     with:
       branch: release/planted-${{ matrix.name }}
       first-version: 0.1.0
