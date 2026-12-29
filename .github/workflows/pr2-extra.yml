@@ -1,0 +1,8 @@
+name: pr2-extra
+on: workflow_dispatch
+permissions: {}
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
