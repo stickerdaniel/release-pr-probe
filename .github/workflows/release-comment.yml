@@ -1,0 +1,25 @@
+name: Release comment
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+      skip-authors:
+        default: none
+      dry-run:
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  comment:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: stickerdaniel/pr-guardrails/.github/workflows/release-comment.yml@a3ef469afcf2f78047afaa924c2583dcc17cdf01
+    with:
+      tag: v${{ inputs.version }}
+      version: ${{ inputs.version }}
+      project: Release PR probe
+      skip-authors: ${{ inputs.skip-authors }}
+      dry-run: ${{ inputs.dry-run }}

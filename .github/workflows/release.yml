@@ -1,0 +1,63 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+permissions:
+  contents: read
+concurrency:
+  group: release
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+      notes-artifact-id: ${{ steps.notes.outputs.notes-artifact-id }}
+      notes-sha256: ${{ steps.notes.outputs.notes-sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -nE 's/^## ([0-9]+\.[0-9]+\.[0-9]+) \(.*\)$/\1/p' CHANGELOG.md | head -n 1)"
+          release=true
+          if [ -z "$version" ] || gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" > /dev/null 2>&1; then release=false; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - id: notes
+        if: steps.version.outputs.release == 'true'
+        uses: stickerdaniel/pr-guardrails@a3ef469afcf2f78047afaa924c2583dcc17cdf01
+        with:
+          check: release-notes
+          release-version: ${{ steps.version.outputs.version }}
+          release-tag: v${{ steps.version.outputs.version }}
+          previous-tag: auto
+          notes-file: ${{ runner.temp }}/notes.md
+          notes-artifact: release-notes
+  release:
+    needs: notes
+    if: needs.notes.outputs.release == 'true'
+    permissions:
+      contents: write
+    uses: stickerdaniel/pr-guardrails/.github/workflows/github-release.yml@a3ef469afcf2f78047afaa924c2583dcc17cdf01
+    with:
+      tag: v${{ needs.notes.outputs.version }}
+      commit: ${{ github.sha }}
+      mode: create
+      notes-artifact-id: ${{ needs.notes.outputs.notes-artifact-id }}
+      notes-sha256: ${{ needs.notes.outputs.notes-sha256 }}
+  comment:
+    needs: [notes, release]
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: stickerdaniel/pr-guardrails/.github/workflows/release-comment.yml@a3ef469afcf2f78047afaa924c2583dcc17cdf01
+    with:
+      tag: v${{ needs.notes.outputs.version }}
+      version: ${{ needs.notes.outputs.version }}
+      project: Release PR probe
+      dry-run: true
