@@ -11,7 +11,7 @@
 
 ### Bug Fixes
 
-- A fifth invented fix names [#12](https://github.com/stickerdaniel/release-pr-probe/pull/12) in its text. ([#12](https://github.com/stickerdaniel/release-pr-probe/pull/12))
+- A fifth invented fix. ([#12](https://github.com/stickerdaniel/release-pr-probe/pull/12))
 - A sixth invented fix, thanks @stickerdaniel for `@scope/pkg`. ([#15](https://github.com/stickerdaniel/release-pr-probe/pull/15))
 
 
