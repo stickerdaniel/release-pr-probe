@@ -1,0 +1,32 @@
+name: Planted
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refused:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: script
+            change: echo 'echo evil' >> scripts/build.sh
+          - name: workflow
+            change: echo '# evil' >> .github/workflows/ci.yml
+          - name: symlink
+            change: rm package.json && ln -s /etc/passwd package.json
+          - name: mode
+            change: chmod +x package.json
+          - name: added
+            change: echo evil > evil.txt
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: stickerdaniel/release-captain/.github/workflows/release-pr.yml@f70f3cbc8ca478499ee49e38d796f1dc469a3cce
+    with:
+      branch: release/planted-${{ matrix.name }}
+      first-version: 0.1.0
+      release-files: package.json
+      prepare: |
+        pipx run towncrier==26.9.0 build --version "$VERSION" --date "$RELEASE_DATE" --yes
+        ${{ matrix.change }}
