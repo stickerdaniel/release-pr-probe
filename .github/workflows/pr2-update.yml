@@ -1,0 +1,36 @@
+name: pr2-update
+on:
+  push:
+    branches: [pr2-base]
+permissions:
+  contents: read
+concurrency:
+  group: pr2-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          for f in changelog.d/pr2-*.md; do printf -- '- %s\n' "$(cat "$f")" >> CHANGELOG.md; git rm -q "$f"; done
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03
+        with:
+          base: pr2-base
+          branch: pr2-next
+          title: "chore(release): Release v0.0.2"
+          commit-message: "chore(release): Release v0.0.2"
+          body: "Probe body."
+          sign-commits: true
+          delete-branch: true
+      - name: Tag the parent commit
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/pr2-$GITHUB_RUN_ID" -f "sha=$(git rev-parse HEAD~1)" --jq .ref
