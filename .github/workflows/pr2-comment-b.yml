@@ -1,0 +1,22 @@
+name: pr2-comment-b
+on:
+  push:
+    branches: [pr2-comment]
+permissions: {}
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MARK: "<!-- pr-guardrails:release v0.0.2 -->"
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:pr2-comment" --jq '.[0].number')
+          t=$(( ($(date +%s) / 60 + 1) * 60 )); sleep $(( t - $(date +%s) ))
+          c=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$n/comments" --jq '.[]|select(.user.login=="github-actions[bot]")|.body' | grep -cF "$MARK" || true)
+          echo "markers found: $c on #$n"
+          [ "$c" -gt 0 ] || gh api "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$MARK
+          Probe text without a name." --jq .html_url
