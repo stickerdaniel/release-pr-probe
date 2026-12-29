@@ -1,4 +1,3 @@
 # Changelog
 
-- One.
-- Two.
+<!-- towncrier release notes start -->

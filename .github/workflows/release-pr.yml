@@ -1,31 +1,32 @@
-name: release-pr
+name: Release PR
 on:
   push:
     branches: [main]
+    paths: [changelog.d/**, CHANGELOG.md, package.json, .github/workflows/release-pr.yml]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Replaces the computed version
+      dry-run:
+        type: boolean
+      plant:
+        description: Shell command that adds a change the update job must refuse
+  pull_request:
+    paths: [.github/workflows/release-pr.yml]
 permissions:
   contents: read
-concurrency:
-  group: release-pr
-  cancel-in-progress: false
 jobs:
-  update:
-    runs-on: ubuntu-latest
+  release-pr:
     permissions:
       contents: write
       pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - run: |
-          shopt -s nullglob
-          for f in changelog.d/*.fix.md; do printf -- '- %s\n' "$(cat "$f")" >> CHANGELOG.md; git rm -q "$f"; done
-          git status --short
-      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03
-        with:
-          branch: release/next
-          title: "chore(release): Release v0.0.1"
-          commit-message: "chore(release): Release v0.0.1"
-          body: "Entries by [mira-example-dev](https://github.com/stickerdaniel)."
-          sign-commits: true
-          delete-branch: true
+    uses: stickerdaniel/pr-guardrails/.github/workflows/release-pr.yml@7a91299e391d10fc9a62fa36acabd495326e84e2
+    with:
+      version: ${{ inputs.version }}
+      first-version: 0.1.0
+      dry-run: ${{ github.event_name == 'pull_request' || inputs.dry-run == true }}
+      release-files: package.json
+      prepare: |
+        npm version "$VERSION" --no-git-tag-version
+        pipx run towncrier==26.9.0 build --version "$VERSION" --date "$RELEASE_DATE" --yes
+        ${{ inputs.plant }}
