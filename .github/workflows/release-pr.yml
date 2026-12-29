@@ -9,10 +9,6 @@ on:
         description: Replaces the computed version
       dry-run:
         type: boolean
-      branch:
-        default: release/next
-      plant:
-        description: Shell command that adds a change the update job must refuse
   pull_request:
     paths: [.github/workflows/release-pr.yml]
 permissions:
@@ -22,14 +18,12 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: stickerdaniel/pr-guardrails/.github/workflows/release-pr.yml@a3ef469afcf2f78047afaa924c2583dcc17cdf01
+    uses: stickerdaniel/pr-guardrails/.github/workflows/release-pr.yml@3090e23eef5332cb4e195e7be57a7ef0d6fa20d3
     with:
       version: ${{ inputs.version }}
       first-version: 0.1.0
       dry-run: ${{ github.event_name == 'pull_request' || inputs.dry-run == true }}
       release-files: package.json
-      branch: ${{ inputs.branch || 'release/next' }}
       prepare: |
         npm version "$VERSION" --no-git-tag-version
         pipx run towncrier==26.9.0 build --version "$VERSION" --date "$RELEASE_DATE" --yes
-        ${{ inputs.plant }}
