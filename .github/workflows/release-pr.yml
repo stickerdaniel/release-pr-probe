@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: stickerdaniel/pr-guardrails/.github/workflows/release-pr.yml@d82bc443969be3a7e857f115fa336ad7e7f642e4
+    uses: stickerdaniel/pr-guardrails/.github/workflows/release-pr.yml@15e4b51184480448c3a97e25783fe04baa2d10ff
     with:
       version: ${{ inputs.version }}
       first-version: 0.1.0
