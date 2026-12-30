@@ -1,0 +1,78 @@
+name: Files
+on:
+  push:
+    branches: [probe/files]
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    outputs:
+      notes: ${{ steps.notes.outputs.artifact-id }}
+      sha256: ${{ steps.make.outputs.sha256 }}
+      files: ${{ steps.files.outputs.artifact-id }}
+      bad: ${{ steps.bad.outputs.artifact-id }}
+    steps:
+      - id: make
+        run: |
+          mkdir files bad
+          printf '## Features\n\n- Attach files.\n' > notes.md
+          head -c 60000000 /dev/urandom > files/probe-9.0.0.tgz
+          echo small > files/probe_9.0.0+linux.txt
+          (cd files && sha256sum probe* > SHA256SUMS && cat SHA256SUMS)
+          echo x > 'bad/my probe.tgz'
+          echo "sha256=$(sha256sum notes.md | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: notes, path: notes.md }
+      - id: files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: files, path: files }
+      - id: bad
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: bad, path: bad }
+  good:
+    needs: pack
+    permissions: { contents: write }
+    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@e1b84be6de9341d828f921601f081ef9ac7755bc
+    with:
+      tag: v9.0.0
+      commit: ${{ github.sha }}
+      mode: create
+      latest: 'false'
+      notes-artifact-id: ${{ needs.pack.outputs.notes }}
+      notes-sha256: ${{ needs.pack.outputs.sha256 }}
+      files-artifact-id: ${{ needs.pack.outputs.files }}
+  again:
+    needs: [pack, good]
+    permissions: { contents: write }
+    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@e1b84be6de9341d828f921601f081ef9ac7755bc
+    with:
+      tag: v9.0.0
+      commit: ${{ github.sha }}
+      mode: create
+      notes-artifact-id: ${{ needs.pack.outputs.notes }}
+      notes-sha256: ${{ needs.pack.outputs.sha256 }}
+      files-artifact-id: ${{ needs.pack.outputs.files }}
+  refused:
+    needs: pack
+    permissions: { contents: write }
+    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@e1b84be6de9341d828f921601f081ef9ac7755bc
+    with:
+      tag: v9.0.1
+      commit: ${{ github.sha }}
+      mode: create
+      notes-artifact-id: ${{ needs.pack.outputs.notes }}
+      notes-sha256: ${{ needs.pack.outputs.sha256 }}
+      files-artifact-id: ${{ needs.pack.outputs.bad }}
+  plain:
+    needs: pack
+    permissions: { contents: write }
+    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@e1b84be6de9341d828f921601f081ef9ac7755bc
+    with:
+      tag: v9.0.2
+      commit: ${{ github.sha }}
+      mode: create
+      latest: 'false'
+      notes-artifact-id: ${{ needs.pack.outputs.notes }}
+      notes-sha256: ${{ needs.pack.outputs.sha256 }}
