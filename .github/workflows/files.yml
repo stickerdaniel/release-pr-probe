@@ -17,8 +17,8 @@ jobs:
         run: |
           mkdir files bad
           printf '## Features\n\n- Attach files.\n' > notes.md
-          head -c 60000000 /dev/urandom > files/probe-9.0.0.tgz
-          echo small > files/probe_9.0.0+linux.txt
+          head -c 60000000 /dev/urandom > files/probe-9.1.0.tgz
+          echo small > files/probe_9.1.0+linux.txt
           (cd files && sha256sum probe* > SHA256SUMS && cat SHA256SUMS)
           echo x > 'bad/my probe.tgz'
           echo "sha256=$(sha256sum notes.md | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -34,9 +34,9 @@ jobs:
   good:
     needs: pack
     permissions: { contents: write }
-    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@e1b84be6de9341d828f921601f081ef9ac7755bc
+    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@8fd64ad4ec2afaacd398bf584dae5ca582c761fb
     with:
-      tag: v9.0.0
+      tag: v9.1.0
       commit: ${{ github.sha }}
       mode: create
       latest: 'false'
@@ -46,9 +46,9 @@ jobs:
   again:
     needs: [pack, good]
     permissions: { contents: write }
-    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@e1b84be6de9341d828f921601f081ef9ac7755bc
+    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@8fd64ad4ec2afaacd398bf584dae5ca582c761fb
     with:
-      tag: v9.0.0
+      tag: v9.1.0
       commit: ${{ github.sha }}
       mode: create
       notes-artifact-id: ${{ needs.pack.outputs.notes }}
@@ -57,9 +57,9 @@ jobs:
   refused:
     needs: pack
     permissions: { contents: write }
-    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@e1b84be6de9341d828f921601f081ef9ac7755bc
+    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@8fd64ad4ec2afaacd398bf584dae5ca582c761fb
     with:
-      tag: v9.0.1
+      tag: v9.1.1
       commit: ${{ github.sha }}
       mode: create
       notes-artifact-id: ${{ needs.pack.outputs.notes }}
@@ -68,9 +68,9 @@ jobs:
   plain:
     needs: pack
     permissions: { contents: write }
-    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@e1b84be6de9341d828f921601f081ef9ac7755bc
+    uses: stickerdaniel/release-captain/.github/workflows/github-release.yml@8fd64ad4ec2afaacd398bf584dae5ca582c761fb
     with:
-      tag: v9.0.2
+      tag: v9.1.2
       commit: ${{ github.sha }}
       mode: create
       latest: 'false'
