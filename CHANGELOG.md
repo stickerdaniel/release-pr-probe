@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 (2026-12-30)
+
+### Highlights
+
+- **One file.** An invented highlight. ([#15](https://github.com/stickerdaniel/release-pr-probe/pull/15))
+
+### Features
+
+- Add an invented feature. ([#17](https://github.com/stickerdaniel/release-pr-probe/pull/17))
+
+### Documentation
+
+- Show an invented setup. ([#16](https://github.com/stickerdaniel/release-pr-probe/pull/16))
+
+
 ## 0.3.0 (2026-12-29)
 
 ### Features
