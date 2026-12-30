@@ -161,8 +161,7 @@ const parseJson = (file: string, text: string): unknown => {
   }
 };
 
-const cleared = (snapshot: Snapshot): Clearance | undefined => {
-  const blob = snapshot.get(clearanceFile);
+const cleared = (blob: Blob | undefined): Clearance | undefined => {
   if (blob === undefined) return undefined;
   const value = parseJson(clearanceFile, blob.text);
   const [version, sha256] = [field(value, "version"), field(value, "sha256")];
@@ -230,10 +229,7 @@ const inventoryOf = (snapshot: Snapshot, name: PackageName): readonly Fragment[]
     return parsed && blob ? [{ ...parsed, text: blob.text }] : [];
   });
 
-const newReleases = (base: Snapshot, after: Snapshot, name: PackageName): readonly Release[] => {
-  const [before, now] = [base, after].map((snapshot) => releasesOf(snapshot.get(packages[name].changelog)?.text ?? ""));
-  return (now ?? []).filter(({ version }) => !before?.some((release) => release.version === version));
-};
+const releasesIn = (snapshot: Snapshot, name: PackageName): readonly Release[] => releasesOf(snapshot.get(packages[name].changelog)?.text ?? "");
 
 const bumps = (base: Snapshot, after: Snapshot): ReadonlyMap<PackageName, string> =>
   new Map(
@@ -241,19 +237,24 @@ const bumps = (base: Snapshot, after: Snapshot): ReadonlyMap<PackageName, string
       const { manifest } = packages[name];
       const version = manifestVersion(manifest, after.get(manifest)?.text);
       if (version === undefined) return [];
+      const holds = (snapshot: Snapshot) => releasesIn(snapshot, name).some((release) => release.version === version);
       const bumped = manifestVersion(manifest, base.get(manifest)?.text) !== version;
-      return bumped || newReleases(base, after, name).some((release) => release.version === version) ? [[name, version] as const] : [];
+      return bumped || (holds(after) && !holds(base)) ? [[name, version] as const] : [];
     }),
   );
 
-const clearanceErrors = (base: Snapshot, after: Snapshot, name: PackageName): readonly string[] => {
+const clearanceErrors = (base: Snapshot, after: Snapshot, name: PackageName, allowed: Clearance | undefined): readonly string[] => {
   const { changelog, manifest } = packages[name];
-  const allowed = cleared(base);
   const current = manifestVersion(manifest, after.get(manifest)?.text);
-  return newReleases(base, after, name).flatMap((release) => {
+  const before = releasesIn(base, name);
+  const now = releasesIn(after, name);
+  return now.flatMap((release, index) => {
     const { version, sha256 } = clearanceOf(release);
+    const same = before.filter((candidate) => candidate.version === version);
+    if (now.findIndex((candidate) => candidate.version === version) < index) return [`${changelog} holds more than one section ## ${version}.`];
+    if (same.some(({ text }) => text === release.text)) return [];
     return [
-      ...(version === current ? [] : [`${changelog}: the section ${version} differs from the version ${current} in ${manifest}.`]),
+      ...(same.length > 0 || version === current ? [] : [`${changelog}: the section ${version} differs from the version ${current} in ${manifest}.`]),
       ...(allowed?.version === version && allowed.sha256 === sha256
         ? []
         : [`The release ${version} is not cleared. ${clearanceFile} on main holds ${allowed ? `${allowed.version} with ${allowed.sha256}` : "no release"}, and this section has the SHA-256 ${sha256}.`]),
@@ -261,17 +262,24 @@ const clearanceErrors = (base: Snapshot, after: Snapshot, name: PackageName): re
   });
 };
 
-export type Pull = { readonly number: number; readonly title: string; readonly files: readonly Change[]; readonly base: Snapshot; readonly after: Snapshot; readonly members?: ReadonlySet<number> };
+const regularFiles = [clearanceFile, ...packageNames.flatMap((name) => [packages[name].changelog, packages[name].manifest])];
 
-export const evaluate = ({ number, title, files, base, after, members = new Set() }: Pull): { readonly errors: readonly string[]; readonly needed: readonly string[] } => {
+const fileErrors = (base: Snapshot, after: Snapshot): readonly string[] =>
+  regularFiles.filter((file) => (base.has(file) || after.has(file)) && after.get(file)?.mode !== "100644").map((file) => `${file} must stay a regular file.`);
+
+export type Pull = { readonly number: number; readonly title: string; readonly files: readonly Change[]; readonly base: Snapshot; readonly after: Snapshot; readonly clearance: Blob | undefined; readonly members?: ReadonlySet<number> };
+
+export const evaluate = ({ number, title, files, base, after, clearance, members = new Set() }: Pull): { readonly errors: readonly string[]; readonly needed: readonly string[] } => {
   const bumped = bumps(base, after);
-  cleared(after);
+  const allowed = cleared(clearance);
+  cleared(after.get(clearanceFile));
   const errors = [
     ...check({ number, title, files, head: after, bumped: new Set(bumped.keys()), members }),
     ...[...bumped].flatMap(([name, version]) =>
       foldErrors({ name, version, inventory: inventoryOf(base, name), pending: fragmentFiles(after, name).map((file) => path.posix.basename(file)), changelog: after.get(packages[name].changelog)?.text ?? "" }),
     ),
-    ...packageNames.flatMap((name) => clearanceErrors(base, after, name)),
+    ...fileErrors(base, after),
+    ...packageNames.flatMap((name) => clearanceErrors(base, after, name, allowed)),
     ...packageNames.flatMap((name) => {
       const file = packages[name].changelog;
       const blob = after.get(file);
@@ -365,9 +373,13 @@ export const loadPull = async ({ get, repo, number, head, wait = Bun.sleep }: { 
   const files = treeChanges(before, after);
   const changed = files.filter(({ path: file, status }) => status !== "D" && isRelevant(file)).length;
   if (changed > maxRelevantChanges) throw new ChangelogError(`This pull request changes ${changed} fragments, manifests or changelogs, and the limit is ${maxRelevantChanges}.`);
+  const tip = shaOf(field((await get(`repos/${repo}/git/ref/heads/main`)).body, "object"));
+  if (typeof tip !== "string") throw new ChangelogError("GitHub returned no commit for main.");
+  const newest = (tip === main ? before : await treeOf(get, repo, tip)).get(clearanceFile);
   const texts = new Map<string, string>();
+  const clearance = (await snapshotOf(get, repo, new Map(newest ? [[clearanceFile, newest]] : []), texts)).get(clearanceFile);
   const base = await snapshotOf(get, repo, before, texts);
-  return { number, title, files, base, after: await snapshotOf(get, repo, after, texts), main, merge };
+  return { number, title, files, base, clearance, after: await snapshotOf(get, repo, after, texts), main, merge };
 };
 
 export const membersOnTrain = async ({ get, repo, pull, files, members }: { readonly get: Get; readonly repo: string; readonly pull: unknown; readonly files: readonly Change[]; readonly members: Members }): Promise<ReadonlySet<number>> => {
