@@ -1,0 +1,63 @@
+name: Guardrails
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    permissions:
+      pull-requests: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: stickerdaniel/pr-guardrails@f17214bb7ffb684ae3aae1f5ab6858b8c46ca813
+        with:
+          check: metadata
+  labels:
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: stickerdaniel/pr-guardrails@f17214bb7ffb684ae3aae1f5ab6858b8c46ca813
+        with:
+          check: labels
+  media:
+    permissions:
+      pull-requests: read
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: stickerdaniel/pr-guardrails@f17214bb7ffb684ae3aae1f5ab6858b8c46ca813
+        with:
+          check: rendered-media
+          media-paths: |
+            note-*
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: stickerdaniel/pr-guardrails@f17214bb7ffb684ae3aae1f5ab6858b8c46ca813
+        with:
+          check: workflow-lint
+  removed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: stickerdaniel/pr-guardrails@f17214bb7ffb684ae3aae1f5ab6858b8c46ca813
+        with:
+          check: release-notes
+  verdict:
+    if: always()
+    needs: [metadata, labels]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: stickerdaniel/pr-guardrails@f17214bb7ffb684ae3aae1f5ab6858b8c46ca813
+        with:
+          check: verdict
+          expected-jobs: '["metadata","labels"]'
+          job-results: ${{ toJSON(needs) }}
