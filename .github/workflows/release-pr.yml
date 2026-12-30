@@ -18,12 +18,12 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: stickerdaniel/release-captain/.github/workflows/release-pr.yml@f7d42759f734ec9c9eecd288d700538f4ded38a1
+    uses: stickerdaniel/release-captain/.github/workflows/release-pr.yml@961679fa3e8f03fd5b5069c87761580211b49c89
     with:
       version: ${{ inputs.version }}
       first-version: 0.1.0
       dry-run: ${{ github.event_name == 'pull_request' || inputs.dry-run == true }}
       release-files: package.json
-      prepare: |
-        npm version "$VERSION" --no-git-tag-version
-        pipx run towncrier==26.9.0 build --version "$VERSION" --date "$RELEASE_DATE" --yes
+      prepare: npm version "$VERSION" --no-git-tag-version
+      highlights: .github/release-highlights.md
+      fragment-categories: '{"breaking":"breaking","feat":"feat","fix":"fix","docs":"docs"}'

@@ -1,0 +1,1 @@
+- **One file.** An invented highlight. ([#15](https://github.com/stickerdaniel/release-pr-probe/pull/15))
