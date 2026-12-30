@@ -17,7 +17,7 @@
     },
     "apps/desktop": {
       "name": "@ownmcp/desktop",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@ownmcp/actions": "workspace:*",
         "@ownmcp/contracts": "workspace:*",
@@ -39,7 +39,7 @@
     },
     "apps/engine": {
       "name": "@ownmcp/engine",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@effect/platform-bun": "4.2.0",
         "@ownmcp/actions": "workspace:*",
